@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Modern C++ Design Patterns · Cheat Sheet</title>
+<style>
+/* ── Reset & Base ──────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1f2937;
+  --text:#e6edf3;--muted:#8b949e;--border:#30363d;
+
+  --c-creational:#f97316;   /* orange */
+  --c-structural:#3b82f6;   /* blue   */
+  --c-behavioral:#a855f7;   /* violet */
+  --c-idioms:#10b981;        /* emerald*/
+  --c-embedded:#ef4444;      /* red    */
+
+  --radius:12px;
+  --card-w:310px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px}
+
+/* ── Header ───────────────────────────────────────────────── */
+header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,17,23,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+  padding:14px 24px;
+}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.header-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:1.35rem;font-weight:700;letter-spacing:-.5px;
+   background:linear-gradient(135deg,#f97316,#a855f7,#3b82f6);
+   -webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.tagline{font-size:.75rem;color:var(--muted);margin-left:auto}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat-pill{background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+           padding:3px 10px;font-size:.72rem;color:var(--muted)}
+.stat-pill span{color:var(--text);font-weight:600}
+
+/* ── Search ───────────────────────────────────────────────── */
+.search-bar{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:7px 12px;transition:border-color .2s;
+}
+.search-bar:focus-within{border-color:#3b82f6}
+.search-bar svg{flex-shrink:0;color:var(--muted)}
+.search-bar input{background:none;border:none;outline:none;color:var(--text);
+                  font-size:.88rem;width:100%;min-width:180px}
+.search-bar input::placeholder{color:var(--muted)}
+
+/* ── Filters ──────────────────────────────────────────────── */
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filter-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 14px;border-radius:20px;border:1.5px solid var(--border);
+  background:var(--bg2);color:var(--muted);font-size:.78rem;font-weight:600;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.filter-btn:hover{border-color:currentColor;color:var(--text)}
+.filter-btn.active{color:#fff}
+.filter-btn[data-cat="all"].active{background:#374151;border-color:#6b7280;color:#fff}
+.filter-btn[data-cat="creational"].active{background:var(--c-creational);border-color:var(--c-creational)}
+.filter-btn[data-cat="structural"].active{background:var(--c-structural);border-color:var(--c-structural)}
+.filter-btn[data-cat="behavioral"].active{background:var(--c-behavioral);border-color:var(--c-behavioral)}
+.filter-btn[data-cat="idioms"].active{background:var(--c-idioms);border-color:var(--c-idioms)}
+.filter-btn[data-cat="embedded"].active{background:var(--c-embedded);border-color:var(--c-embedded)}
+.filter-dot{width:8px;height:8px;border-radius:50%}
+
+/* ── Main Layout ──────────────────────────────────────────── */
+main{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
+
+/* ── Category Section ─────────────────────────────────────── */
+.category-section{margin-bottom:48px}
+.cat-header{
+  display:flex;align-items:center;gap:12px;margin-bottom:20px;
+  padding-bottom:10px;border-bottom:1px solid var(--border);
+}
+.cat-header h2{font-size:1.1rem;font-weight:700}
+.cat-badge{font-size:.7rem;padding:2px 10px;border-radius:12px;font-weight:600}
+.cat-desc{font-size:.8rem;color:var(--muted);margin-left:auto}
+
+/* ── Card Grid ────────────────────────────────────────────── */
+.card-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(var(--card-w),1fr));
+  gap:16px;
+}
+
+/* ── Card ─────────────────────────────────────────────────── */
+.card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;gap:10px;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--accent);border-radius:var(--radius) var(--radius) 0 0;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,.4);border-color:var(--accent)}
+
+/* card header */
+.card-header{display:flex;align-items:flex-start;gap:10px}
+.card-icon{
+  font-size:1.6rem;width:42px;height:42px;
+  display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--accent) 15%, transparent);
+  border-radius:10px;flex-shrink:0;
+}
+.card-title{display:flex;flex-direction:column;gap:2px;min-width:0}
+.card-name{font-size:.95rem;font-weight:700;color:var(--text);line-height:1.2}
+.card-cat-label{font-size:.65rem;color:var(--accent);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+
+/* summary */
+.card-summary{font-size:.8rem;color:var(--muted);line-height:1.5}
+
+/* bullets */
+.card-bullets{list-style:none;display:flex;flex-direction:column;gap:4px}
+.card-bullets li{
+  font-size:.76rem;color:#94a3b8;padding-left:14px;position:relative;line-height:1.4;
+}
+.card-bullets li::before{
+  content:'▸';position:absolute;left:0;color:var(--accent);font-size:.65rem;top:2px;
+}
+
+/* tags */
+.card-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.tag{
+  font-size:.65rem;padding:2px 8px;border-radius:6px;font-weight:600;
+  background:color-mix(in srgb, var(--accent) 12%, var(--bg3));
+  color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* safety badge */
+.safety-badge{
+  position:absolute;top:10px;right:10px;
+  font-size:.6rem;padding:2px 7px;border-radius:10px;font-weight:700;
+  background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);
+}
+
+/* hidden state */
+.card.hidden{display:none}
+.category-section.hidden{display:none}
+
+/* ── No results ───────────────────────────────────────────── */
+#no-results{
+  display:none;text-align:center;padding:60px 20px;color:var(--muted);
+}
+#no-results .nr-icon{font-size:3rem;margin-bottom:12px}
+#no-results h3{font-size:1rem;color:var(--text);margin-bottom:6px}
+
+/* ── Quick-ref tooltip ────────────────────────────────────── */
+.cpp-snippet{
+  display:none;margin-top:6px;
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;font-size:.72rem;font-family:'Fira Code',monospace;
+  color:#7dd3fc;line-height:1.6;white-space:pre-wrap;
+}
+.card.expanded .cpp-snippet{display:block}
+.expand-hint{
+  font-size:.65rem;color:var(--muted);margin-top:auto;text-align:right;
+  opacity:.6;
+}
+
+/* ── Legend ───────────────────────────────────────────────── */
+.legend{
+  margin-bottom:28px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px 18px;
+  display:flex;flex-wrap:wrap;gap:20px;align-items:center;
+}
+.legend-title{font-size:.75rem;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.legend-items{display:flex;flex-wrap:wrap;gap:14px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted)}
+.legend-swatch{width:10px;height:10px;border-radius:3px}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media(max-width:600px){
+  :root{--card-w:260px}
+  h1{font-size:1.1rem}
+  .cat-desc{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <h1>⚡ Modern C++ Design Patterns</h1>
+      <span class="tagline">C++17/20/23 · Embedded · Safety-Critical</span>
+      <div class="stats">
+        <div class="stat-pill"><span>5</span> categories</div>
+        <div class="stat-pill"><span>52</span> patterns</div>
+        <div class="stat-pill"><span>420+</span> files</div>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input id="search" type="text" placeholder="Search patterns, tags, use cases…" autocomplete="off"/>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-cat="all">🌐 All</button>
+      <button class="filter-btn" data-cat="creational">
+        <span class="filter-dot" style="background:var(--c-creational)"></span>Creational
+      </button>
+      <button class="filter-btn" data-cat="structural">
+        <span class="filter-dot" style="background:var(--c-structural)"></span>Structural
+      </button>
+      <button class="filter-btn" data-cat="behavioral">
+        <span class="filter-dot" style="background:var(--c-behavioral)"></span>Behavioral
+      </button>
+      <button class="filter-btn" data-cat="idioms">
+        <span class="filter-dot" style="background:var(--c-idioms)"></span>Modern Idioms
+      </button>
+      <button class="filter-btn" data-cat="embedded">
+        <span class="filter-dot" style="background:var(--c-embedded)"></span>Embedded
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="legend">
+    <span class="legend-title">Legend</span>
+    <div class="legend-items">
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--c-creational)"></div>Creational — object creation</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--c-structural)"></div>Structural — composition</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--c-behavioral)"></div>Behavioral — communication</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--c-idioms)"></div>Modern C++ Idioms — language mastery</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--c-embedded)"></div>Embedded — hardware-aware patterns</div>
+      <div class="legend-item" style="color:#ef4444;font-size:.7rem">🔴 = Safety-critical (ISO 26262 / DO-178C)</div>
+      <div class="legend-item" style="color:#8b949e;font-size:.7rem">Click a card to reveal code snippet</div>
+    </div>
+  </div>
+
+  <div id="no-results">
+    <div class="nr-icon">🔍</div>
+    <h3>No patterns found</h3>
+    <p>Try a different search term or clear the filter.</p>
+  </div>
+
+  <!-- Sections rendered by JS -->
+  <div id="sections"></div>
+
+</main>
+
+<script>
+// ── Pattern Data ──────────────────────────────────────────────────────────────
+const PATTERNS = [
+  // ── CREATIONAL ────────────────────────────────────────────────────────
+  {
+    id:"singleton", cat:"creational", icon:"🔒", name:"Singleton",
+    summary:"Guarantees one instance with thread-safe retrieval and explicit lifetime control.",
+    bullets:["Use static local (Meyers) for thread safety","Avoid global state — prefer DI where possible","Testable via reset() hook in unit tests"],
+    tags:["std::call_once","static local","thread-safe"],
+    snippet:`class Cfg {
+  Cfg() = default;
+public:
+  static Cfg& get() {
+    static Cfg inst; // thread-safe since C++11
+    return inst;
+  }
+  Cfg(const Cfg&) = delete;
+};`,
+  },
+  {
+    id:"builder", cat:"creational", icon:"🏗️", name:"Builder",
+    summary:"Constructs complex objects step-by-step via fluent method chaining.",
+    bullets:["Separate construction from representation","Method chaining returns *this","Immutable product via final build()"],
+    tags:["fluent API","method chain","optional params"],
+    snippet:`Packet pkt = Packet::Builder()
+  .id(0xA1)
+  .payload({0x01,0x02})
+  .checksum(true)
+  .build();`,
+  },
+  {
+    id:"factory-method", cat:"creational", icon:"🏭", name:"Factory Method",
+    summary:"Defers object creation to subclasses — open for extension, closed for modification.",
+    bullets:["Creator declares virtual factory method","Subclass overrides to produce concrete type","Decouples client from concrete classes"],
+    tags:["virtual","polymorphism","OCP"],
+    snippet:`struct Sensor {
+  virtual ~Sensor()=default;
+  virtual float read()=0;
+  static std::unique_ptr<Sensor> create(Type t);
+};`,
+  },
+  {
+    id:"abstract-factory", cat:"creational", icon:"🎨", name:"Abstract Factory",
+    summary:"Creates families of related objects without specifying their concrete classes.",
+    bullets:["Groups related factories under one interface","Swap entire product family at runtime","Enforces consistency across products"],
+    tags:["families","interface","DI"],
+    snippet:`struct HalFactory {
+  virtual UniquePtr<Gpio>  gpio()=0;
+  virtual UniquePtr<Uart>  uart()=0;
+  virtual UniquePtr<Timer> timer()=0;
+};`,
+  },
+  {
+    id:"prototype", cat:"creational", icon:"🧬", name:"Prototype",
+    summary:"Creates new objects by cloning an existing prototype — avoids costly re-initialisation.",
+    bullets:["Implement virtual clone() returning unique_ptr","Deep vs shallow copy tradeoffs","Registry stores named prototypes"],
+    tags:["virtual clone","copy semantics","registry"],
+    snippet:`struct Config {
+  virtual std::unique_ptr<Config> clone() const {
+    return std::make_unique<Config>(*this);
+  }
+};`,
+  },
+
+  // ── STRUCTURAL ────────────────────────────────────────────────────────
+  {
+    id:"adapter", cat:"structural", icon:"🔌", name:"Adapter",
+    summary:"Converts an incompatible interface into one the client expects — wrap, don't patch.",
+    bullets:["Object adapter: compose the adaptee","Class adapter: private inheritance","Use for legacy code integration"],
+    tags:["wrapper","delegation","legacy"],
+    snippet:`struct NewApi { void send(std::span<const uint8_t>); };
+struct LegacyAdapter : OldApi {
+  void write(const char* p, int n) override {
+    m_new.send({(const uint8_t*)p,(size_t)n});
+  }
+  NewApi m_new;
+};`,
+  },
+  {
+    id:"bridge", cat:"structural", icon:"🌉", name:"Bridge",
+    summary:"Decouples abstraction from implementation so both can vary independently.",
+    bullets:["Abstraction holds pointer to Impl","pImpl idiom is a Bridge variant","Avoids cartesian-product class explosion"],
+    tags:["pImpl","composition","ABI stable"],
+    snippet:`struct Display {
+  void render() { m_impl->draw(); }
+  std::unique_ptr<DisplayImpl> m_impl;
+};`,
+  },
+  {
+    id:"composite", cat:"structural", icon:"🌳", name:"Composite",
+    summary:"Composes objects into tree structures — treat individual items and composites uniformly.",
+    bullets:["Leaf and Composite share Component interface","Recursive operations (draw, update, size)","Ranges / std::span for child traversal"],
+    tags:["tree","recursive","uniform interface"],
+    snippet:`struct Widget {
+  virtual void draw()=0;
+  virtual void add(Widget*){}
+};
+struct Panel : Widget {
+  void draw() override { for(auto* w:kids) w->draw(); }
+  std::vector<Widget*> kids;
+};`,
+  },
+  {
+    id:"decorator", cat:"structural", icon:"🎀", name:"Decorator",
+    summary:"Wraps an object to add behaviour dynamically without altering its class.",
+    bullets:["Implements same interface as wrapped object","Stack multiple decorators at runtime","Prefer over deep inheritance hierarchies"],
+    tags:["wrapper","dynamic","std::function"],
+    snippet:`struct Logger : Sensor {
+  float read() override {
+    auto v = m_inner->read();
+    log("sensor=", v);
+    return v;
+  }
+  std::unique_ptr<Sensor> m_inner;
+};`,
+  },
+  {
+    id:"facade", cat:"structural", icon:"🏢", name:"Facade",
+    summary:"Provides a simplified interface to a complex subsystem — hide the wiring.",
+    bullets:["Single entry-point for subsystem","Reduces coupling between layers","HAL is a classic Facade example"],
+    tags:["simplify","encapsulate","layer boundary"],
+    snippet:`struct EcuFacade {
+  void startEngine() {
+    m_fuel.prime();
+    m_ignition.spark();
+    m_coolant.circulate();
+  }
+};`,
+  },
+  {
+    id:"flyweight", cat:"structural", icon:"🦋", name:"Flyweight",
+    summary:"Shares common intrinsic state across many objects to minimise memory footprint.",
+    bullets:["Split intrinsic (shared) vs extrinsic (unique) state","Factory returns cached instances","Critical in embedded with limited RAM"],
+    tags:["shared state","cache","memory"],
+    snippet:`const GlyphData& GlyphCache::get(char c) {
+  auto it = m_cache.find(c);
+  if(it==m_cache.end()) it=m_cache.emplace(c,load(c)).first;
+  return it->second;
+}`,
+  },
+  {
+    id:"proxy", cat:"structural", icon:"🛡️", name:"Proxy",
+    summary:"Controls access to an object — lazy init, logging, access guard, remote stub.",
+    bullets:["Virtual proxy: lazy load expensive resource","Protection proxy: role-based access","Remote proxy: local stub to remote object"],
+    tags:["lazy init","access control","stub"],
+    snippet:`struct SecureReg : Register {
+  uint32_t read() override {
+    if(!m_auth.allowed()) throw AccessDenied{};
+    return m_reg.read();
+  }
+};`,
+  },
+
+  // ── BEHAVIORAL ────────────────────────────────────────────────────────
+  {
+    id:"chain", cat:"behavioral", icon:"⛓️", name:"Chain of Responsibility",
+    summary:"Passes a request along a chain of handlers — each decides to handle or forward.",
+    bullets:["Handlers linked as singly-linked list","Each handler owns its successor","Decouples sender from concrete handler"],
+    tags:["pipeline","middleware","optional"],
+    snippet:`struct Handler {
+  void handle(Req r) {
+    if(canHandle(r)) process(r);
+    else if(m_next) m_next->handle(r);
+  }
+  Handler* m_next{};
+};`,
+  },
+  {
+    id:"command", cat:"behavioral", icon:"📜", name:"Command",
+    summary:"Encapsulates an action as an object — enables undo, queuing, and logging.",
+    bullets:["Command object stores all needed context","Invoker knows nothing about concrete action","Queue of commands = undo/redo stack"],
+    tags:["std::function","undo","queue"],
+    snippet:`struct Cmd { virtual void exec()=0; virtual void undo()=0; };
+struct SetSpeed : Cmd {
+  void exec() override { m_ecu.setSpeed(m_v); }
+  void undo() override { m_ecu.setSpeed(m_prev); }
+};`,
+  },
+  {
+    id:"interpreter", cat:"behavioral", icon:"📖", name:"Interpreter",
+    summary:"Defines a grammar and interprets sentences — builds expression trees from tokens.",
+    bullets:["Each grammar rule = one class","Composite tree of expressions","Best for small DSLs or config languages"],
+    tags:["AST","grammar","DSL"],
+    snippet:`struct Expr { virtual int eval(Context&)=0; };
+struct Add : Expr {
+  int eval(Context& c) override {
+    return m_l->eval(c) + m_r->eval(c);
+  }
+};`,
+  },
+  {
+    id:"iterator", cat:"behavioral", icon:"🔁", name:"Iterator",
+    summary:"Provides sequential access to elements without exposing the underlying container.",
+    bullets:["Define begin()/end() for range-for support","Sentinel iterators for embedded streams","std::ranges compatible with custom views"],
+    tags:["begin/end","ranges","std::span"],
+    snippet:`struct RingIter {
+  using value_type = uint8_t;
+  uint8_t operator*();
+  RingIter& operator++();
+  bool operator!=(const RingIter&) const;
+};`,
+  },
+  {
+    id:"mediator", cat:"behavioral", icon:"📡", name:"Mediator",
+    summary:"Central coordinator reduces direct coupling — objects talk through the mediator.",
+    bullets:["Mediator knows all colleagues","Colleagues only know the mediator","Event bus is a common mediator form"],
+    tags:["event bus","decoupling","central"],
+    snippet:`struct EventBus {
+  void subscribe(EventId, Handler);
+  void publish(Event e) {
+    for(auto& h : m_subs[e.id]) h(e);
+  }
+};`,
+  },
+  {
+    id:"memento", cat:"behavioral", icon:"📷", name:"Memento",
+    summary:"Captures and externalises an object's internal state for later restoration.",
+    bullets:["Originator creates/restores Memento","Caretaker stores history of mementos","std::optional wraps nullable snapshots"],
+    tags:["snapshot","undo","std::optional"],
+    snippet:`struct Snap { EcuState data; };
+struct Ecu {
+  Snap save() const { return {m_state}; }
+  void restore(const Snap& s) { m_state=s.data; }
+};`,
+  },
+  {
+    id:"observer", cat:"behavioral", icon:"👁️", name:"Observer",
+    summary:"Notifies registered dependents automatically when subject state changes.",
+    bullets:["Subject holds list of Observer*","Loose coupling: subject ignores observer type","Prefer std::function over raw virtual for flexibility"],
+    tags:["pub-sub","signal","std::function"],
+    snippet:`struct Subject {
+  void subscribe(std::function<void(Event)> cb) {
+    m_subs.push_back(std::move(cb));
+  }
+  void notify(Event e) { for(auto& s:m_subs) s(e); }
+};`,
+  },
+  {
+    id:"state", cat:"behavioral", icon:"🔄", name:"State",
+    summary:"Alters object behaviour based on internal state — replaces nested if/switch.",
+    bullets:["std::variant<States...> = type-safe enum","std::visit dispatches on active state","Transition table separates logic from mechanics"],
+    tags:["std::variant","std::visit","FSM"],
+    snippet:`using St = std::variant<Idle,Running,Fault>;
+St step(St s, Event e) {
+  return std::visit([&](auto& cur){ return cur.on(e); }, s);
+}`,
+  },
+  {
+    id:"strategy", cat:"behavioral", icon:"⚙️", name:"Strategy",
+    summary:"Defines a family of algorithms — swappable at runtime with zero client changes.",
+    bullets:["Inject strategy via constructor or setter","std::function<> as lightweight strategy type","Policy-based design = compile-time strategy"],
+    tags:["std::function","policy","injection"],
+    snippet:`struct PidController {
+  using Algo = std::function<float(float err)>;
+  float tick(float err) { return m_algo(err); }
+  Algo m_algo;
+};`,
+  },
+  {
+    id:"template-method", cat:"behavioral", icon:"📋", name:"Template Method",
+    summary:"Defines the skeleton of an algorithm in a base — subclass fills in the steps.",
+    bullets:["Non-Virtual Interface (NVI) idiom","Public non-virtual calls private virtual hooks","Invariant skeleton + variable steps"],
+    tags:["NVI","virtual","skeleton"],
+    snippet:`struct Sensor {
+  float read() { calibrate(); return doRead(); }  // NVI
+private:
+  virtual float doRead()=0;
+  virtual void  calibrate(){}
+};`,
+  },
+  {
+    id:"visitor", cat:"behavioral", icon:"🚶", name:"Visitor",
+    summary:"Separates algorithm from object structure — add operations without changing classes.",
+    bullets:["std::visit + std::variant = modern visitor","Double dispatch: accept(visitor)+visit(elem)","Avoids polluting classes with unrelated ops"],
+    tags:["std::visit","double dispatch","open/closed"],
+    snippet:`using Node = std::variant<IfNode,LoopNode,CallNode>;
+struct Printer {
+  void operator()(const IfNode&)   { puts("if"); }
+  void operator()(const LoopNode&) { puts("loop"); }
+  void operator()(const CallNode&) { puts("call"); }
+};
+std::visit(Printer{}, node);`,
+  },
+
+  // ── MODERN C++ IDIOMS ─────────────────────────────────────────────────
+  {
+    id:"raii", cat:"idioms", icon:"🛡️", name:"RAII",
+    summary:"Resource lifetime equals object lifetime — deterministic cleanup via destructors.",
+    bullets:["Constructor acquires, destructor releases","std::unique_ptr / lock_guard are RAII types","Eliminates leak / double-free classes of bugs"],
+    tags:["unique_ptr","destructor","scope guard"],
+    snippet:`struct GpioPin {
+  explicit GpioPin(uint8_t pin) : m_pin(pin) { gpio_init(pin); }
+  ~GpioPin() { gpio_deinit(m_pin); }
+  GpioPin(const GpioPin&)=delete;
+  uint8_t m_pin;
+};`,
+  },
+  {
+    id:"pimpl", cat:"idioms", icon:"📦", name:"PIMPL",
+    summary:"Hide implementation details — stable public ABI, faster incremental compilation.",
+    bullets:["Forward-declare Impl in header","unique_ptr<Impl> in class body","Move constructor must be in .cpp where Impl defined"],
+    tags:["ABI stable","forward decl","unique_ptr"],
+    snippet:`// header
+struct Uart { struct Impl; std::unique_ptr<Impl> m_p; };
+// source
+struct Uart::Impl { int fd; UartConfig cfg; /* ... */ };`,
+  },
+  {
+    id:"crtp", cat:"idioms", icon:"🔂", name:"CRTP",
+    summary:"Static polymorphism via template inheritance — zero virtual-call overhead.",
+    bullets:["Derived passes itself as template arg","Base casts this to Derived& safely","Mixin capabilities without vtable cost"],
+    tags:["static poly","zero overhead","mixin"],
+    snippet:`template<class D>
+struct Printable {
+  void print() {
+    static_cast<D*>(this)->doPrint(); // no vtable
+  }
+};
+struct Sensor : Printable<Sensor> {
+  void doPrint() { printf("Sensor"); }
+};`,
+  },
+  {
+    id:"copy-swap", cat:"idioms", icon:"♻️", name:"Copy-and-Swap",
+    summary:"Implements exception-safe copy assignment using swap — strong guarantee.",
+    bullets:["Copy construct temp, swap with *this","Single responsibility: copy ctor + swap","Works for move assignment too (move-and-swap)"],
+    tags:["exception-safe","strong guarantee","std::swap"],
+    snippet:`Buffer& operator=(Buffer rhs) noexcept { // pass by value = copy
+  std::swap(m_data, rhs.m_data);
+  std::swap(m_size, rhs.m_size);
+  return *this;  // old data destroyed with rhs
+}`,
+  },
+  {
+    id:"type-erasure", cat:"idioms", icon:"🎭", name:"Type Erasure",
+    summary:"Runtime polymorphism without inheritance — store any callable/drawable in a value type.",
+    bullets:["std::function is type-erased callable","std::any / std::variant for heterogeneous storage","Duck-typing at runtime, concept at compile time"],
+    tags:["std::function","std::any","duck-typing"],
+    snippet:`// Erase concrete type behind an interface
+std::function<void()> task = [&motor](){ motor.stop(); };
+// task now holds Motor*, but caller is type-blind`,
+  },
+  {
+    id:"perfect-fwd", cat:"idioms", icon:"➡️", name:"Perfect Forwarding",
+    summary:"Forward arguments preserving value category — no extra copies in generic code.",
+    bullets:["Universal reference T&& deduces lvalue/rvalue","std::forward<T> casts back to original category","Foundation of emplace_back and make_unique"],
+    tags:["std::forward","universal ref","T&&"],
+    snippet:`template<class T, class... Args>
+auto make(Args&&... args) {
+  return T{std::forward<Args>(args)...};
+}`,
+  },
+  {
+    id:"named-ctor", cat:"idioms", icon:"🏷️", name:"Named Constructor",
+    summary:"Expressive static factory methods replace overloaded constructors.",
+    bullets:["Each factory method has a descriptive name","Parameters unambiguous — no wrong overload","Can return optional<T> on invalid inputs"],
+    tags:["static factory","expressive","optional"],
+    snippet:`struct Angle {
+  static Angle fromDeg(float d) { return {d * M_PI/180}; }
+  static Angle fromRad(float r) { return {r}; }
+  float rad;
+};`,
+  },
+  {
+    id:"nvi", cat:"idioms", icon:"🔐", name:"NVI (Non-Virtual Interface)",
+    summary:"Public non-virtual façade calls private virtual hooks — stable interface contract.",
+    bullets:["Public API never virtual — callers always use base","Pre/post conditions enforced in non-virtual wrapper","Subclass customises only what it's meant to"],
+    tags:["public non-virtual","private virtual","invariant"],
+    snippet:`struct Logger {
+  void log(Msg m) { preLog(m); doLog(m); postLog(m); }
+private:
+  virtual void doLog(Msg)=0;
+  virtual void preLog(Msg){}
+  virtual void postLog(Msg){}
+};`,
+  },
+  {
+    id:"tag-dispatch", cat:"idioms", icon:"🏷️", name:"Tag Dispatch",
+    summary:"Select among overloaded implementations at compile time using empty tag types.",
+    bullets:["Tag types: std::true_type / std::false_type","No runtime branch — zero overhead selection","Replaced by if constexpr in C++17"],
+    tags:["true_type","overload","constexpr if"],
+    snippet:`void advance(Iter it, int n, std::random_access_iterator_tag) { it+=n; }
+void advance(Iter it, int n, std::forward_iterator_tag) { while(n--) ++it; }
+advance(it, n, typename std::iterator_traits<Iter>::iterator_category{});`,
+  },
+  {
+    id:"expr-template", cat:"idioms", icon:"🧮", name:"Expression Template",
+    summary:"Fuses chained operations into a single loop — eliminates temporaries in math code.",
+    bullets:["Operators return proxy objects, not values","Final result forced only on assignment","Used in Eigen, blaze, fixed-point libs"],
+    tags:["lazy eval","no temporaries","meta"],
+    snippet:`// v = a + b + c  generates one loop, not two
+// operator+ returns Add<A,B> proxy
+// assignment triggers evaluation`,
+  },
+  {
+    id:"rule-five", cat:"idioms", icon:"5️⃣", name:"Rule of Five",
+    summary:"When you define any of destructor/copy/move, define or delete all five.",
+    bullets:["Destructor, copy ctor, copy=, move ctor, move=","= default is explicit and communicates intent","Omitting move ops forces copies from rvalues"],
+    tags:["move","copy","=default","=delete"],
+    snippet:`struct Buffer {
+  ~Buffer();                          // 1 destructor
+  Buffer(const Buffer&);              // 2 copy ctor
+  Buffer& operator=(const Buffer&);  // 3 copy assign
+  Buffer(Buffer&&) noexcept;          // 4 move ctor
+  Buffer& operator=(Buffer&&) noexcept; // 5 move assign
+};`,
+  },
+  {
+    id:"rule-zero", cat:"idioms", icon:"0️⃣", name:"Rule of Zero",
+    summary:"Design classes so the compiler generates all five special members correctly.",
+    bullets:["Use RAII members (unique_ptr, string, vector)","If compiler defaults are correct, declare nothing","Forces clean ownership design"],
+    tags:["RAII members","=default","ownership"],
+    snippet:`struct SensorNode {       // Rule of Zero
+  std::string        name;
+  std::vector<float> samples;
+  std::unique_ptr<Uart> uart;
+  // No destructor, no copy/move declared — compiler handles all
+};`,
+  },
+
+  // ── EMBEDDED ─────────────────────────────────────────────────────────
+  {
+    id:"state-machine-emb", cat:"embedded", icon:"🔄", name:"State Machine",
+    summary:"Deterministic mode transitions with explicit states, events, and guards.",
+    bullets:["std::variant<States...> — type-safe, no heap","constexpr transition table","Traceable for ISO 26262 / DO-178C MC/DC"],
+    tags:["std::variant","constexpr","ISO 26262"],
+    safe:true,
+    snippet:`using St = std::variant<Idle,Running,Fault>;
+constexpr auto table = StateTable<St,Event>{...};
+St next = table.transition(current, event);`,
+  },
+  {
+    id:"circular-buffer", cat:"embedded", icon:"🔃", name:"Circular Buffer",
+    summary:"Fixed-size ring buffer for zero-allocation streaming data between ISR and task.",
+    bullets:["std::array — no heap, predictable timing","Atomic read/write indices for lock-free SPSC","Power-of-2 size enables & masking"],
+    tags:["std::array","lock-free","SPSC","ISR safe"],
+    snippet:`template<typename T, size_t N>
+struct RingBuf {
+  bool push(T v) { if(full()) return false; m_buf[m_w++ & M]=v; return true; }
+  bool pop(T& v) { if(empty()) return false; v=m_buf[m_r++ & M]; return true; }
+  static constexpr size_t M = N-1;
+};`,
+  },
+  {
+    id:"memory-pool", cat:"embedded", icon:"🏊", name:"Memory Pool",
+    summary:"Pre-allocated fixed-block allocator — zero fragmentation, deterministic O(1) alloc.",
+    bullets:["alignas(T) storage array — no heap","Free list pointer embedded in free blocks","Bounds check every alloc — detect exhaustion"],
+    tags:["alignas","placement new","O(1)","no heap"],
+    safe:true,
+    snippet:`template<typename T, size_t N>
+struct Pool {
+  T* alloc() { if(!m_free) return nullptr; auto* p=m_free; m_free=m_free->next; return new(p) T{}; }
+  void free(T* p) { p->~T(); auto* n=reinterpret_cast<Node*>(p); n->next=m_free; m_free=n; }
+};`,
+  },
+  {
+    id:"active-object", cat:"embedded", icon:"⚡", name:"Active Object",
+    summary:"Decouples method invocation from execution — async worker with its own message queue.",
+    bullets:["Each active object has its own task + queue","Callers enqueue commands, never block","Enables concurrent subsystems without shared state"],
+    tags:["async","message queue","RTOS task"],
+    safe:true,
+    snippet:`struct MotorCtrl {
+  void setSpeed(int rpm) { m_queue.push({CMD_SPEED, rpm}); }
+  void task() { while(true) { Cmd c; m_queue.pop(c); handle(c); } }
+};`,
+  },
+  {
+    id:"isr-deferred", cat:"embedded", icon:"⚡", name:"ISR Deferred Work",
+    summary:"Minimal ISR sets a flag; heavy work deferred to task context — bounded ISR latency.",
+    bullets:["ISR only sets std::atomic<bool> flag","Task polls flag and processes in safe context","Decouples interrupt rate from processing rate"],
+    tags:["atomic","volatile","ISR safe","RTOS"],
+    safe:true,
+    snippet:`std::atomic<bool> g_adcReady{false};
+void ADC_IRQHandler() { g_adcReady.store(true, std::memory_order_release); }
+void adcTask() {
+  if(g_adcReady.exchange(false)) processAdc();
+}`,
+  },
+  {
+    id:"interrupt-driven", cat:"embedded", icon:"⚡", name:"Interrupt-Driven",
+    summary:"Hardware events drive software execution via ISRs — reactive, low-latency I/O.",
+    bullets:["NVIC priority determines preemption order","volatile on ISR-shared variables (pre-atomic)","Keep ISR body < 1 µs; defer work to tasks"],
+    tags:["NVIC","volatile","ISR","latency"],
+    safe:true,
+    snippet:`extern "C" void UART1_IRQHandler() {
+  const uint8_t b = UART1->DR;
+  g_rxBuf.push(b);           // lock-free ring
+  if(b == '\n') g_lineReady.store(true);
+}`,
+  },
+  {
+    id:"event-queue", cat:"embedded", icon:"📬", name:"Event Queue",
+    summary:"Decouple event producers from consumers via a bounded priority queue.",
+    bullets:["Fixed-size array — no dynamic allocation","Priority levels (CRITICAL > NORMAL > LOW)","Saturation policy on overflow (drop oldest/newest)"],
+    tags:["fixed queue","priority","decoupled"],
+    snippet:`struct EventQ {
+  bool post(Event e, Priority p=NORMAL);
+  bool pend(Event& e, uint32_t timeoutMs);
+  // backed by std::array + std::atomic indices
+};`,
+  },
+  {
+    id:"pub-sub", cat:"embedded", icon:"📢", name:"Publish-Subscribe",
+    summary:"Topic-based broadcast — publishers and subscribers never reference each other.",
+    bullets:["Topic ID maps to subscriber list","Static registration for embedded (no heap)","Rate-limited delivery to bound slow subscribers"],
+    tags:["topic","broadcast","decoupled"],
+    snippet:`EventBus::subscribe(TOPIC_SPEED, [](Event e){
+  display.showSpeed(e.value.u32);
+});
+EventBus::publish({TOPIC_SPEED, {.u32=120}});`,
+  },
+  {
+    id:"rtos-task", cat:"embedded", icon:"🧵", name:"RTOS Task",
+    summary:"Encapsulates RTOS task lifecycle — stack, priority, blocking, and watchdog registration.",
+    bullets:["Wrap xTaskCreate in RAII Task class","Subscribe to watchdog in constructor","Structured task: init → loop → cleanup"],
+    tags:["FreeRTOS","stack","priority","watchdog"],
+    safe:true,
+    snippet:`struct UartTask : RtosTask {
+  UartTask() : RtosTask("UART",2048,PRIO_NORMAL) {}
+  void run() override {
+    init();
+    while(true) { processRx(); vTaskDelay(1); }
+  }
+};`,
+  },
+  {
+    id:"hal", cat:"embedded", icon:"🔧", name:"Hardware Abstraction Layer",
+    summary:"Platform-neutral interface isolates application logic from register-level hardware.",
+    bullets:["Pure abstract base per peripheral (Gpio, Uart, Timer)","Platform impl inherits and accesses registers","Mock HAL enables unit tests on host PC"],
+    tags:["testable","portable","interface","mock"],
+    safe:true,
+    snippet:`struct IUart {
+  virtual bool write(std::span<const uint8_t>)=0;
+  virtual bool read(std::span<uint8_t>, uint32_t timeout)=0;
+  virtual ~IUart()=default;
+};`,
+  },
+  {
+    id:"driver-template", cat:"embedded", icon:"🔩", name:"Driver Template",
+    summary:"Generic hardware driver framework using policy templates for bus and config.",
+    bullets:["Bus policy (SPI/I2C/UART) as template param","Compile-time driver variant selection","Zero virtual calls in hot path"],
+    tags:["policy template","zero overhead","compile-time"],
+    snippet:`template<class Bus, class Converter>
+struct Adc : Bus, Converter {
+  float readVolts() {
+    auto raw = Bus::transfer(CMD_READ);
+    return Converter::toVolts(raw);
+  }
+};
+using Adc0 = Adc<SpiBus<SPI1>, Ads1115>;`,
+  },
+  {
+    id:"watchdog", cat:"embedded", icon:"🐕", name:"Watchdog Supervision",
+    summary:"Each supervised task kicks a token; missed kick triggers safe-state reset.",
+    bullets:["HW WDT only reset from supervisor task","Software token per monitored task","Expiry → log fault → enter safe state → HW reset"],
+    tags:["WDT","fault","safe state","IWDG"],
+    safe:true,
+    snippet:`WatchdogSupervisor::kick(TASK_COMMS);   // task heartbeat
+// Supervisor checks all tokens every 100 ms
+// Missing token → safeState() → let WDT fire`,
+  },
+  {
+    id:"safety-monitor", cat:"embedded", icon:"🚨", name:"Safety Monitor",
+    summary:"Continuously checks safety invariants; transitions to defined safe state on violation.",
+    bullets:["Runs at highest priority or dedicated core","Monitors voltage, temperature, timing, CRC","Two-out-of-three voting for critical signals"],
+    tags:["ISO 26262","fault detection","safe state","redundancy"],
+    safe:true,
+    snippet:`void SafetyMonitor::tick() {
+  if(m_vdd < VDD_MIN || m_vdd > VDD_MAX)     fault(F_VOLTAGE);
+  if(m_temp > TEMP_MAX)                       fault(F_OVERTEMP);
+  if(!taskAlive(TASK_CTRL))                   fault(F_CTRL_DEAD);
+}`,
+  },
+  {
+    id:"zero-copy", cat:"embedded", icon:"📋", name:"Zero-Copy",
+    summary:"Transfer data via shared buffer reference — eliminates memcpy in DMA/network paths.",
+    bullets:["Producer passes buffer handle, not data","Consumer holds handle until done, then releases","Pool allocator provides handle lifetime management"],
+    tags:["DMA","shared buffer","handle","no memcpy"],
+    snippet:`auto buf = g_pool.alloc();     // get handle
+dma_start(buf->data(), LEN);  // HW fills buffer
+rxQueue.post(std::move(buf)); // hand off, no copy`,
+  },
+  {
+    id:"double-buffering", cat:"embedded", icon:"🔀", name:"Double Buffering",
+    summary:"Ping-pong between two buffers so producer and consumer never contend.",
+    bullets:["Front buffer: read by consumer","Back buffer: written by producer","Atomic pointer swap synchronises handoff"],
+    tags:["ping-pong","atomic swap","DMA","display"],
+    snippet:`std::atomic<uint8_t*> g_front{buf0};
+void vsync_isr() {                  // swap on blanking
+  auto* old = g_front.exchange(g_back);
+  g_back = old;
+}`,
+  },
+  {
+    id:"debouncing", cat:"embedded", icon:"⌨️", name:"Debouncing",
+    summary:"Filters noisy digital inputs using a timer-based state machine.",
+    bullets:["Sample GPIO at fixed interval (e.g. 5 ms tick)","Shift register of N samples — stable when all same","Cleans mechanical switch, optical encoder, CAN bit"],
+    tags:["GPIO","timer","shift register","noise"],
+    snippet:`bool Debouncer::sample(bool raw) {
+  m_hist = (m_hist << 1) | (raw ? 1 : 0);
+  if((m_hist & 0xFF) == 0xFF) return m_stable=true;
+  if((m_hist & 0xFF) == 0x00) return m_stable=false;
+  return m_stable;
+}`,
+  },
+  {
+    id:"time-triggered", cat:"embedded", icon:"⏱️", name:"Time-Triggered Architecture",
+    summary:"Fixed-rate scheduler dispatches tasks from a static time table — deterministic WCET.",
+    bullets:["No preemption — tasks run to completion","Slot table computed at design time","Overrun detection per slot — log and skip or fault"],
+    tags:["TTA","WCET","deterministic","tick"],
+    safe:true,
+    snippet:`constexpr Slot table[] = {
+  {0,   10, &sensorTask},   // every 10 ms
+  {0,   20, &controlTask},  // every 20 ms
+  {0,  100, &commsTask},    // every 100 ms
+};
+void tick_isr() { scheduler.dispatch(table, now()); }`,
+  },
+];
+
+// ── Category metadata ─────────────────────────────────────────────────────────
+const CATS = [
+  { id:"creational", label:"Creational Patterns",    color:"var(--c-creational)", desc:"Object creation strategies",            icon:"🏭" },
+  { id:"structural", label:"Structural Patterns",    color:"var(--c-structural)", desc:"Composing classes and objects",          icon:"🏗️" },
+  { id:"behavioral", label:"Behavioral Patterns",    color:"var(--c-behavioral)", desc:"Object collaboration & responsibility",  icon:"🤝" },
+  { id:"idioms",     label:"Modern C++ Idioms",      color:"var(--c-idioms)",     desc:"Language mastery & best practices",     icon:"⚡" },
+  { id:"embedded",   label:"Embedded System Patterns",color:"var(--c-embedded)", desc:"Hardware-aware, safety-critical design", icon:"🔌" },
+];
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render(patterns) {
+  const container = document.getElementById('sections');
+  container.innerHTML = '';
+  let totalVisible = 0;
+
+  CATS.forEach(cat => {
+    const items = patterns.filter(p => p.cat === cat.id);
+    if (!items.length) return;
+    totalVisible += items.length;
+
+    const sec = document.createElement('section');
+    sec.className = 'category-section';
+    sec.dataset.cat = cat.id;
+
+    sec.innerHTML = `
+      <div class="cat-header">
+        <span style="font-size:1.3rem">${cat.icon}</span>
+        <h2 style="color:${cat.color}">${cat.label}</h2>
+        <span class="cat-badge" style="background:color-mix(in srgb,${cat.color} 15%,transparent);color:${cat.color}">
+          ${items.length} pattern${items.length>1?'s':''}
+        </span>
+        <span class="cat-desc">${cat.desc}</span>
+      </div>
+      <div class="card-grid" id="grid-${cat.id}"></div>
+    `;
+    container.appendChild(sec);
+
+    const grid = sec.querySelector(`#grid-${cat.id}`);
+    items.forEach(p => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.dataset.id = p.id;
+      card.dataset.cat = p.cat;
+      card.style.setProperty('--accent', cat.color);
+
+      card.innerHTML = `
+        ${p.safe ? '<span class="safety-badge">🔴 Safety-Critical</span>' : ''}
+        <div class="card-header">
+          <div class="card-icon">${p.icon}</div>
+          <div class="card-title">
+            <div class="card-name">${p.name}</div>
+            <div class="card-cat-label">${cat.label.replace(' Patterns','').replace(' System','')}</div>
+          </div>
+        </div>
+        <div class="card-summary">${p.summary}</div>
+        <ul class="card-bullets">
+          ${p.bullets.map(b=>`<li>${b}</li>`).join('')}
+        </ul>
+        <div class="card-tags">
+          ${p.tags.map(t=>`<span class="tag">${t}</span>`).join('')}
+        </div>
+        ${p.snippet ? `<pre class="cpp-snippet">${escHtml(p.snippet)}</pre>` : ''}
+        ${p.snippet ? '<div class="expand-hint">↓ click to see snippet</div>' : ''}
+      `;
+
+      if (p.snippet) {
+        card.addEventListener('click', () => {
+          const expanded = card.classList.toggle('expanded');
+          card.querySelector('.expand-hint').textContent =
+            expanded ? '↑ collapse' : '↓ click to see snippet';
+        });
+      }
+
+      grid.appendChild(card);
+    });
+  });
+
+  document.getElementById('no-results').style.display = totalVisible ? 'none' : 'block';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Filter / Search ────────────────────────────────────────────────────────────
+let activeCat = 'all';
+let searchQ   = '';
+
+function applyFilters() {
+  const q = searchQ.toLowerCase().trim();
+  const filtered = PATTERNS.filter(p => {
+    const catOk = activeCat === 'all' || p.cat === activeCat;
+    if (!catOk) return false;
+    if (!q) return true;
+    const hay = [p.name, p.summary, ...p.bullets, ...p.tags].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  render(filtered);
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCat = btn.dataset.cat;
+    applyFilters();
+  });
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  searchQ = e.target.value;
+  applyFilters();
+});
+
+// ── Initial Render ─────────────────────────────────────────────────────────────
+render(PATTERNS);
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+site_name: Modern C++ Design Patterns
+site_description: A comprehensive reference for classical GoF patterns, modern C++ idioms, and embedded systems patterns implemented in C++17/20/23.
+site_author: Madhavan Vivekanandan
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.path
+    - navigation.top
+    - navigation.instant
+    - navigation.instant.prefetch
+    - search.highlight
+    - search.suggest
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+    logo: material/code-braces
+    admonition:
+      note: octicons/tag-16
+      abstract: octicons/checklist-16
+      info: octicons/info-16
+      tip: octicons/squirrel-16
+      success: octicons/check-16
+      question: octicons/question-16
+      warning: octicons/alert-16
+      failure: octicons/x-circle-16
+      danger: octicons/zap-16
+      bug: octicons/bug-16
+      example: octicons/beaker-16
+      quote: octicons/quote-16
+
+plugins:
+  - search:
+      lang: en
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.critic
+  - pymdownx.caret
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.tilde
+  - attr_list
+  - md_in_html
+  - tables
+  - def_list
+  - footnotes
+  - toc:
+      permalink: true
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/madhavan-vivekanandan
+  generator: false
+
+nav:
+  - Home: index.md
+  - Behavioral:
+      - Overview: behavioral/index.md
+      - Chain of Responsibility: behavioral/chain-of-responsibility.md
+      - Command: behavioral/command.md
+      - Interpreter: behavioral/interpreter.md
+      - Iterator: behavioral/iterator.md
+      - Mediator: behavioral/mediator.md
+      - Memento: behavioral/memento.md
+      - Observer: behavioral/observer.md
+      - State: behavioral/state.md
+      - Strategy: behavioral/strategy.md
+      - Template Method: behavioral/template-method.md
+      - Visitor: behavioral/visitor.md
+  - Creational:
+      - Overview: creational/index.md
+      - Abstract Factory: creational/abstract-factory.md
+      - Builder: creational/builder.md
+      - Factory Method: creational/factory-method.md
+      - Prototype: creational/prototype.md
+      - Singleton: creational/singleton.md
+  - Structural:
+      - Overview: structural/index.md
+      - Adapter: structural/adapter.md
+      - Bridge: structural/bridge.md
+      - Composite: structural/composite.md
+      - Decorator: structural/decorator.md
+      - Facade: structural/facade.md
+      - Flyweight: structural/flyweight.md
+      - Proxy: structural/proxy.md
+  - Modern C++ Idioms:
+      - Overview: modern-cpp-idioms/index.md
+      - Copy and Swap: modern-cpp-idioms/copy-and-swap.md
+      - CRTP: modern-cpp-idioms/crtp.md
+      - Expression Template: modern-cpp-idioms/expression-template.md
+      - Named Constructor: modern-cpp-idioms/named-constructor.md
+      - Non-Virtual Interface: modern-cpp-idioms/nvi.md
+      - Perfect Forwarding: modern-cpp-idioms/perfect-forwarding.md
+      - PImpl: modern-cpp-idioms/pimpl.md
+      - RAII: modern-cpp-idioms/raii.md
+      - Rule of Five: modern-cpp-idioms/rule-of-five.md
+      - Rule of Zero: modern-cpp-idioms/rule-of-zero.md
+      - Type Erasure: modern-cpp-idioms/type-erasure.md
+  - Embedded Patterns:
+      - Overview: embedded-patterns/index.md
+      - Active Object: embedded-patterns/active-object.md
+      - Circular Buffer: embedded-patterns/circular-buffer.md
+      - Debouncing: embedded-patterns/debouncing.md
+      - Double Buffering: embedded-patterns/double-buffering.md
+      - Driver Template: embedded-patterns/driver-template.md
+      - Event Queue: embedded-patterns/event-queue.md
+      - Hardware Abstraction Layer: embedded-patterns/hal.md
+      - Interrupt-Driven: embedded-patterns/interrupt-driven.md
+      - ISR Deferred Work: embedded-patterns/isr-deferred.md
+      - Memory Pool: embedded-patterns/memory-pool.md
+      - Publish-Subscribe: embedded-patterns/publish-subscribe.md
+      - RTOS Task: embedded-patterns/rtos-task.md
+      - Safety Monitor: embedded-patterns/safety-monitor.md
+      - State Machine: embedded-patterns/state-machine.md
+      - Time-Triggered Architecture: embedded-patterns/time-triggered.md
+      - Watchdog Supervision: embedded-patterns/watchdog.md
+      - Zero-Copy: embedded-patterns/zero-copy.md
