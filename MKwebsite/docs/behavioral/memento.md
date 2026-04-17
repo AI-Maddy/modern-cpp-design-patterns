@@ -1,6 +1,48 @@
-# Memento
+# :material-content-save: Memento
 
-## Pattern Analysis & Test Strategy
+<div class="grid cards" markdown>
+
+- :material-lightbulb-on: **Intuition** — Snapshot an object's state so it can be restored later without exposing its internals.
+- :material-vector-polyline: **Structure** — Originator creates Mementos; Caretaker stores them; only Originator can read Memento state.
+- :material-alert: **Pitfall** — Storing large or frequent snapshots consumes significant memory; use incremental deltas instead.
+- :material-check-circle: **Use When** — You need undo/rollback/checkpoint without violating the object's encapsulation.
+
+</div>
+
+## :material-lightbulb-on: Intuition
+
+!!! info "Core Idea"
+    The Memento pattern captures and externalizes an object's internal state so that the object can be restored to this state later, without violating encapsulation. The originator creates a memento containing a snapshot of its current state, and only the originator can read a memento's contents — external caretakers can only store and pass them around opaquely.
+
+!!! success "Real-World Analogy"
+    Think of a video game save file. The game engine (Originator) writes all the player's current state — health, inventory, position — into a save file (Memento). The file system (Caretaker) stores the file without understanding its contents. When the player loads the game, the engine reads back from the save file and restores exactly where they left off.
+
+## :material-vector-polyline: Structure
+
+```mermaid
+classDiagram
+    class Originator {
+        -state: State
+        +createMemento() Memento
+        +restore(Memento) void
+        +setState(State) void
+    }
+    class Memento {
+        -savedState: State
+        +getState() State
+    }
+    class Caretaker {
+        -history: list~Memento~
+        +save(Memento) void
+        +undo() Memento
+    }
+
+    Originator --> Memento : creates
+    Caretaker --> Memento : stores
+    Originator ..> Caretaker : requests restore
+```
+
+## :material-book-open-variant: Pattern Analysis
 
 ### What This Pattern Does
 The Memento pattern is demonstrated by an `Engine` struct whose `std::variant<Ready, Busy>` mode acts as the internal state that can be captured (as a `Ready` or `Busy` value) and restored. Each call to `Engine::apply` modifies the current state: "start" saves the transition to `Busy`, "stop" restores the `Ready` state, and "work" (while `Busy`) increments `handled` as the observable side-effect of operating in the saved state. The pattern's essence — capturing and restoring object state without exposing its representation — is embodied in how the variant holds and replaces the active state type.
@@ -17,7 +59,7 @@ The Memento pattern is demonstrated by an `Engine` struct whose `std::variant<Re
 ### How the Test Cases Were Developed
 TC-01 exercises the full capture-operate-restore cycle present in `main()`: the state is captured as `Busy`, two work operations are applied, and `Ready` is restored. TC-02 validates the state at construction — the zero-operation baseline before any memento transitions occur. TC-03 directly targets the `holds_alternative<Busy>` guard: supplying "work" while in the `Ready` saved state must leave `handled` unchanged, confirming the guard correctly rejects operations in the wrong saved context. TC-04 and TC-05 test each memento transition atomically so a broken save (Ready→Busy) or restore (Busy→Ready) is isolated. TC-06 probes accumulation depth beyond the canonical 2 to verify the `handled` increment is not bounded. TC-07 passes an unknown string to confirm no memento transition is triggered inadvertently.
 
-## Implementation
+## :material-code-tags: Implementation
 
 === "Main Implementation"
     ```cpp
@@ -189,7 +231,17 @@ TC-01 exercises the full capture-operate-restore cycle present in `main()`: the 
     }
     ```
 
-## Test Plan
+## :material-alert: Pitfalls
+
+!!! warning "Common Mistakes"
+    - **Memory explosion**: Creating a memento on every change without a bounded history stack exhausts memory, especially for objects with large state (e.g., a canvas with millions of pixels). Limit history depth or use copy-on-write delta snapshots.
+    - **Shallow copy**: If the Originator's state contains pointers or references, a shallow copy in the memento will share the pointed-to data, making "restore" incorrect. Always deep copy or use value semantics (e.g., `std::vector`, `std::string`).
+    - **Breaking encapsulation via accessors**: Adding `getState()` to the Memento with public access defeats encapsulation. Use friend declarations or nested classes so only the Originator can read memento contents.
+
+!!! danger "Anti-Pattern"
+    Storing the Originator's entire object graph in a memento when only a few fields actually change. This creates huge, slow snapshots. Instead, identify the minimal state needed for restoration and snapshot only those fields, or store the delta (the inverse operation) rather than the full state.
+
+## :material-flask: Test Plan
 
 ## Overview
 Demonstrates the Memento pattern using an `Engine` struct that captures and restores state via a `std::variant<Ready, Busy>` mode, applying string operation commands and incrementing a `handled` counter only for "work" commands received while the engine is in the `Busy` state.
@@ -252,3 +304,41 @@ Demonstrates the Memento pattern using an `Engine` struct that captures and rest
 - `std::holds_alternative<Ready>(engine.mode)` is true after final "stop"
 - stdout line: `[MEMENTO_PATTERN] handled=2\n`
 - `engine.handled == 0` immediately after construction
+
+## :material-help-circle: Flashcards
+
+???+ question "What is the Memento pattern?"
+    A behavioral pattern that captures and externalizes an object's internal state (without violating encapsulation) so the object can be restored to that state later. The Originator creates a Memento, the Caretaker stores it opaquely, and only the Originator can interpret the Memento's contents.
+
+???+ question "When should you use Memento?"
+    Use Memento when you need undo/redo, rollback transactions, checkpoint-and-restart, or time-travel debugging — any scenario where you must save and restore an object's state without allowing external code to inspect or modify that saved state directly.
+
+???+ question "What are the key participants in Memento?"
+    - **Originator**: The object whose state is to be saved; creates Mementos and restores from them.
+    - **Memento**: Stores the Originator's internal state; only the Originator can access the state inside it.
+    - **Caretaker**: Requests saves and passes Mementos back for restore; never looks inside a Memento.
+
+???+ question "How does Memento differ from Prototype?"
+    Prototype clones an object to create a new independent copy — the focus is on creating objects. Memento snapshots an object's state for later restoration — the focus is on reversibility. Prototype produces a new working object; Memento produces an opaque token that only the originator can use.
+
+## :material-clipboard-check: Self Test
+
+=== "Question 1"
+    What problem does the Memento pattern solve?
+
+=== "Answer 1"
+    Memento solves the problem of saving and restoring an object's state without breaking its encapsulation. Without Memento, implementing undo requires either exposing private state through getters (breaking encapsulation) or duplicating the state externally (coupling the caretaker to the originator's internals). Memento lets the originator create an opaque token that captures its state, which can be stored and returned later to restore the originator without any external code needing to understand the token's contents.
+
+=== "Question 2"
+    Name a real-world example of Memento in C++ standard library or embedded systems.
+
+=== "Answer 2"
+    `std::regex_iterator` and `std::sregex_token_iterator` carry iterator state (position in the string) that can be copied — each copy is a memento of the traversal position. In embedded systems, a non-volatile memory checkpointing system saves a `struct` of register values and state machine flags to flash at safe points; restoring from this checkpoint is the Memento restore operation.
+
+## :material-check-circle: Summary
+
+- Memento captures an object's internal state in an opaque token, enabling undo and rollback without exposing implementation details.
+- Only the Originator should create and restore from Mementos; the Caretaker stores them blindly.
+- Use value semantics (structs with no pointers) for Memento state to avoid shallow-copy bugs.
+- Cap the undo history stack to prevent unbounded memory growth; discard old snapshots when the limit is reached.
+- **C++ tip:** In C++, a Memento can be as simple as a `std::optional<State>` data member on the Originator — no extra class needed when state is a plain value type. For complex state, aggregate all saveable fields into a `struct` and `std::stack<StateSnapshot>` in the Caretaker.

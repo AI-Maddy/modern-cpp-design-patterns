@@ -2,6 +2,46 @@
 
 Embedded patterns address the recurring architectural and implementation challenges that arise in resource-constrained, real-time, and safety-critical systems. Unlike general software design patterns, embedded patterns must contend with strict timing requirements, deterministic memory usage, interrupt service routine (ISR) safety, RTOS integration, hardware register access, and certification standards such as ISO 26262, IEC 62304, and DO-178C. Implemented in modern C++17/20/23, these patterns leverage `constexpr`, `std::atomic`, lock-free data structures, RAII wrappers for hardware resources, and zero-dynamic-allocation designs to produce firmware that is both maintainable and certifiably correct.
 
+<div class="grid cards" markdown>
+
+- :material-robot: **[Active Object](active-object.md)** — Decouple method invocation from execution using a private thread and message queue (actor model for embedded).
+
+- :material-reload: **[Circular Buffer](circular-buffer.md)** — Lock-free or mutex-protected ring buffer for ISR-to-task data streaming with zero heap usage.
+
+- :material-pulse: **[Debouncing](debouncing.md)** — Time-based or counter-based filter to suppress spurious transitions on mechanical or digital inputs.
+
+- :material-layers: **[Double Buffering](double-buffering.md)** — Producer writes back-buffer while consumer reads front-buffer; atomic swap eliminates data tearing.
+
+- :material-chip: **[Driver Template](driver-template.md)** — Policy-based skeleton enforcing init/read/write/deinit lifecycle for portable hardware drivers.
+
+- :material-inbox: **[Event Queue](event-queue.md)** — ISR-safe queue that decouples event producers (ISRs, timers) from event consumers (application tasks).
+
+- :material-layers-outline: **[HAL](hal.md)** — Hardware Abstraction Layer enabling application code to compile and test without physical hardware.
+
+- :material-lightning-bolt: **[Interrupt-Driven](interrupt-driven.md)** — CPU-efficient I/O where peripherals signal completion via hardware interrupts instead of polling.
+
+- :material-timer-sand: **[ISR Deferred Work](isr-deferred.md)** — Minimal ISR top-half posts work to a queue; bottom-half task handles heavy processing safely.
+
+- :material-memory: **[Memory Pool](memory-pool.md)** — Pre-allocated fixed-size block allocator providing deterministic allocation time and no fragmentation.
+
+- :material-broadcast: **[Publish-Subscribe](publish-subscribe.md)** — Broker-based event bus that decouples publishers from subscribers through topic-based routing.
+
+- :material-run: **[RTOS Task](rtos-task.md)** — Independent RTOS tasks with private stacks and priorities communicating via queues and semaphores.
+
+- :material-shield-check: **[Safety Monitor](safety-monitor.md)** — Independent monitoring entity that detects anomalies and enforces safe-state shutdown (ISO 26262).
+
+- :material-state-machine: **[State Machine](state-machine.md)** — Discrete states with defined transitions making reactive control-flow explicit and verifiable.
+
+- :material-clock-time-eight: **[Time-Triggered](time-triggered.md)** — Fixed cyclic schedule driven by hardware timer for deterministic, jitter-free hard real-time execution.
+
+- :material-dog: **[Watchdog](watchdog.md)** — Hardware/software timer requiring periodic service; expiry triggers reset to recover from hangs.
+
+- :material-arrow-right-bold: **[Zero-Copy](zero-copy.md)** — Pass pointers/references instead of copying data to minimize CPU load on large transfers.
+
+</div>
+
+## Pattern Summary Table
+
 | Pattern | Intent | When to Use |
 |---|---|---|
 | Active Object | Decouple method execution from method invocation to achieve asynchronous behavior, running each object's methods in its own thread with a private message queue. | When an object must perform long-running or blocking operations without blocking the caller; when you need actor-style concurrency with a private thread per logical entity. |

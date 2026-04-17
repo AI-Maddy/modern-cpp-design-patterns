@@ -1,6 +1,50 @@
-# Facade
+# :material-door-open: Facade
 
-## Pattern Analysis & Test Strategy
+<div class="grid cards" markdown>
+- :material-lightbulb-on: **Intuition** — Provide a single, simple front door into a complex subsystem so clients never deal with its internals
+- :material-vector-polyline: **Structure** — A Facade class exposes a few high-level methods and coordinates calls to multiple Subsystem classes
+- :material-alert: **Pitfall** — A Facade that becomes the only way to access the subsystem limits power users; always let clients bypass it when needed
+- :material-check-circle: **Use When** — Clients need a simple interface to a complex body of code and do not need full subsystem control
+</div>
+
+## :material-lightbulb-on: Intuition
+
+!!! info "Core Idea"
+    The Facade pattern wraps a complex subsystem of classes behind a single, simplified interface. It does not hide the subsystem — sophisticated clients can still go around it — but it gives most clients a convenient entry point that handles the coordination, sequencing, and configuration they would otherwise have to do themselves.
+
+!!! success "Real-World Analogy"
+    A hotel concierge: booking a restaurant, arranging a taxi, and ordering room service each involves a different internal department (restaurant reservations, transport, kitchen). The concierge is the Facade — one phone call to them triggers the right coordination across all subsystems without the guest needing to know which department handles what.
+
+## :material-vector-polyline: Structure
+
+```mermaid
+classDiagram
+    class Client {
+        +doSomething()
+    }
+    class Facade {
+        -subsystemA: SubsystemA
+        -subsystemB: SubsystemB
+        -subsystemC: SubsystemC
+        +operation()
+    }
+    class SubsystemA {
+        +operationA()
+    }
+    class SubsystemB {
+        +operationB()
+    }
+    class SubsystemC {
+        +operationC()
+    }
+
+    Client --> Facade : uses
+    Facade --> SubsystemA : delegates
+    Facade --> SubsystemB : delegates
+    Facade --> SubsystemC : delegates
+```
+
+## :material-book-open-variant: Pattern Analysis
 
 ### What This Pattern Does
 The Facade pattern here provides a single simplified entry point — `Engine::apply` — that hides the complexity of the `std::variant<Ready, Busy>` mode state machine from callers. Clients submit plain string commands (`"start"`, `"work"`, `"stop"`) to the facade without ever touching the variant types, the `std::holds_alternative` checks, or the `handled` increment logic directly. The facade orchestrates the underlying subsystem and silently filters out requests (like `"work"` in `Ready{}` state) that the subsystem is not ready to handle.
@@ -17,7 +61,7 @@ The Facade pattern here provides a single simplified entry point — `Engine::ap
 ### How the Test Cases Were Developed
 TC-01 maps the canonical `main` sequence through the facade to confirm correct end-to-end handling. TC-02 tests the facade's filtering role: `"work"` while idle must be silently absorbed without the caller being aware of the rejection. TC-03 and TC-04 verify that the facade correctly triggers the two subsystem state transitions (`Ready→Busy` and `Busy→Ready`). TC-05 verifies the facade's unknown-command filter. TC-06 validates multi-cycle accumulation to confirm the facade does not reset the subsystem's extrinsic `handled` count between open/close cycles.
 
-## Implementation
+## :material-code-tags: Implementation
 
 === "Main Implementation"
     ```cpp
@@ -189,7 +233,17 @@ TC-01 maps the canonical `main` sequence through the facade to confirm correct e
     }
     ```
 
-## Test Plan
+## :material-alert: Pitfalls
+
+!!! warning "Common Mistakes"
+    - **God Facade:** Adding too many responsibilities to the Facade turns it into a monolithic class that is hard to test and maintain — it should coordinate, not implement.
+    - **Hiding necessary complexity:** If advanced clients need fine-grained control, a Facade-only interface forces them to work around it, leading to hacks. Keep the subsystem accessible.
+    - **Coupling the Facade to subsystem internals:** If the Facade knows about the concrete types deep inside the subsystem, changes to subsystem internals break the Facade — use interfaces to decouple.
+
+!!! danger "Anti-Pattern"
+    Using Facade as a long-term patch over a poorly designed subsystem instead of improving the subsystem itself. A Facade should make a good subsystem easy to use, not compensate for a broken one. If the subsystem is wrong, fix it — the Facade will still be wrong.
+
+## :material-flask: Test Plan
 
 ## Overview
 Demonstrates the Facade Pattern using an `Engine` struct that hides the complexity of a `std::variant`-based mode state machine (`Ready`/`Busy`) behind a single `apply` interface. Clients drive the engine with simple string commands without needing to manipulate the variant directly.
@@ -243,3 +297,41 @@ Demonstrates the Facade Pattern using an `Engine` struct that hides the complexi
 - `std::holds_alternative<Busy>(engine.mode) == true` after `"start"`
 - `std::holds_alternative<Ready>(engine.mode) == true` after `"stop"`
 - `engine.handled == 0` when `"work"` is submitted without a preceding `"start"`
+
+## :material-help-circle: Flashcards
+
+???+ question "What is the Facade pattern?"
+    Facade provides a simplified, unified interface to a set of interfaces in a subsystem. It defines a higher-level interface that makes the subsystem easier to use by reducing the number of objects clients interact with and the complexity of interactions between them.
+
+???+ question "When should you use Facade?"
+    Use Facade when a subsystem is complex and most clients only need a small subset of its functionality; when you want to layer a subsystem and provide well-defined entry points at each layer; or when you have many dependencies between clients and implementation classes that increase coupling.
+
+???+ question "What are the key participants in Facade?"
+    - **Facade:** Knows which subsystem classes are responsible for a request and delegates client requests to the appropriate subsystem objects.
+    - **Subsystem classes:** Implement subsystem functionality. They have no reference to the Facade and handle the actual work.
+    - **Client:** Communicates with the subsystem through the Facade, not directly with subsystem classes.
+
+???+ question "How does Facade differ from Adapter?"
+    Adapter changes the interface of an existing object to match what the client expects — it is about making things compatible. Facade defines a new, simplified interface over a whole subsystem — it is about making things easier. Adapter works with one object; Facade coordinates many.
+
+## :material-clipboard-check: Self Test
+
+=== "Question 1"
+    What problem does the Facade pattern solve?
+
+=== "Answer 1"
+    Facade solves the problem of a complex subsystem that requires clients to know and coordinate many classes. By providing a single simplified interface, it reduces client complexity, lowers the learning curve, and decouples clients from subsystem internals — changes inside the subsystem do not require changes in client code as long as the Facade interface stays stable.
+
+=== "Question 2"
+    Name a real-world example of Facade in the C++ standard library or embedded systems.
+
+=== "Answer 2"
+    The POSIX `system()` call is a classic Facade: one call to run a shell command hides the complexity of `fork()`, `exec()`, signal handling, and `waitpid()`. In embedded systems, a BSP (Board Support Package) initialization function like `Board_Init()` that configures clocks, GPIO, UART, and interrupts in the correct order is a Facade over the low-level HAL subsystems.
+
+## :material-check-circle: Summary
+
+- Facade reduces coupling between clients and a complex subsystem by providing a stable, simplified interface.
+- The subsystem remains fully accessible for power users who need fine-grained control — Facade does not restrict access, it just provides a shortcut.
+- A Facade should coordinate and delegate, not implement business logic itself.
+- Facades are excellent for defining layer boundaries in a large system (e.g., a "network layer facade" that coordinates sockets, serialization, and retry logic).
+- **C++ tip:** In C++, a Facade is often implemented as a free-function API in a namespace (e.g., `network::sendMessage(msg)`) rather than a class, providing the same simplification without the overhead of an object that has no real state of its own.

@@ -1,6 +1,39 @@
-# Expression Template Idiom
+# :material-math-integral: Expression Template Idiom
 
-## Pattern Analysis & Test Strategy
+<div class="grid cards" markdown>
+- :material-lightbulb-on: **Intuition** — Encode an arithmetic expression as a compile-time type tree so the compiler can evaluate the whole expression in a single pass
+- :material-vector-polyline: **Structure** — Leaf types hold values; Add/Mul node types hold references to sub-expressions; `operator[]` triggers lazy evaluation
+- :material-alert: **Pitfall** — Expression objects hold references to temporaries, so storing an expression type beyond its operands' lifetimes causes dangling references
+- :material-check-circle: **Use When** — Building numerical libraries (linear algebra, signal processing) where chained operations must not allocate intermediate vectors
+</div>
+
+## :material-lightbulb-on: Intuition
+
+!!! info "Core Idea"
+    Expression Templates defer evaluation by building a tree of lightweight proxy types at compile time. When you write `a + b * c` on vectors, instead of computing `b * c` into a temporary vector and then adding `a`, the expression template records the tree `Add(a, Mul(b, c))`. Only when you assign or iterate does the tree evaluate element-by-element in one fused loop — no temporaries, no extra allocations.
+
+!!! success "Real-World Analogy"
+    Think of a spreadsheet formula. When you type `=A1 + B1*C1`, the spreadsheet does not compute `B1*C1` into a hidden cell first. It stores the formula tree and evaluates it lazily whenever the cell is read. Expression Templates are the same concept applied to C++ numeric types at compile time.
+
+## :material-vector-polyline: Structure
+
+```mermaid
+flowchart TD
+    A["operator+(L, R) → Add&lt;L,R&gt;"]
+    B["operator*(L, R) → Mul&lt;L,R&gt;"]
+    C["Leaf&lt;T&gt; holds const T&amp;"]
+    D["Add&lt;L,R&gt;::operator[](i)\n→ L[i] + R[i]"]
+    E["Mul&lt;L,R&gt;::operator[](i)\n→ L[i] * R[i]"]
+    F["Assignment / loop\ntriggers evaluation"]
+    A --> D
+    B --> E
+    C --> D
+    C --> E
+    D --> F
+    E --> F
+```
+
+## :material-book-open-variant: Pattern Analysis
 
 ### What This Pattern Does
 The Expression Template idiom defers evaluation by encoding an expression tree as a hierarchy of template types, allowing the compiler to inline and fuse operations without materialising intermediate results. In this file, the concept is demonstrated through an `Engine` state machine: `Engine::apply` accepts a `std::string_view` command and evaluates it against the current `std::variant<Ready, Busy>` mode — `"start"` and `"stop"` transition the mode, and `"work"` increments `handled` only when the variant holds `Busy{}`, mirroring the "lazy evaluation until actually needed" spirit of expression templates.
@@ -15,7 +48,7 @@ The Expression Template idiom defers evaluation by encoding an expression tree a
 ### How the Test Cases Were Developed
 TC-01 maps to the single canonical execution path in `main`. TC-02 isolates the guard condition by applying `"work"` before `"start"`, directly testing the `holds_alternative<Busy>` branch. TC-03 and TC-04 independently verify the two transition branches (`"start"` and `"stop"`) to give precise failure locality. TC-05 provides a negative path for unknown commands. TC-06 distinguishes `"stop"` from `"work"` by confirming that the mode-transition branch is mutually exclusive with the counter-increment branch within a single `apply` call.
 
-## Implementation
+## :material-code-tags: Implementation
 
 === "Main Implementation"
     ```cpp
@@ -187,7 +220,17 @@ TC-01 maps to the single canonical execution path in `main`. TC-02 isolates the 
     }
     ```
 
-## Test Plan
+## :material-alert: Pitfalls
+
+!!! warning "Common Mistakes"
+    - **Storing expression objects** — expression nodes hold `const&` to their operands; if the operands are temporaries (e.g., returned from functions), storing the expression past the end of the full-expression causes dangling references and undefined behavior.
+    - **Aliasing (self-assignment)** — `v = v + v` can evaluate incorrectly because the expression tree holds references to `v` while the assignment loop writes over it; detect and handle aliasing explicitly.
+    - **Exploding compile times** — deeply nested expressions produce deeply nested template instantiation trees; each additional operation multiplies the instantiation depth, which can dramatically slow compilation.
+
+!!! danger "Anti-Pattern"
+    Using expression templates for non-numerical domain logic where the complexity of the template machinery outweighs any performance benefit. Expression templates are a specialization technique for numerically intensive inner loops; for general-purpose code, `std::ranges` views (C++20) provide lazy evaluation with far less boilerplate.
+
+## :material-flask: Test Plan
 
 ## Overview
 Demonstrates the Expression Template idiom using an `Engine` state machine that transitions between `Ready` and `Busy` modes via named string commands, incrementing a `handled` counter only when the engine is `Busy` and the command is `"work"`.
@@ -241,3 +284,39 @@ Demonstrates the Expression Template idiom using an `Engine` state machine that 
 - `engine.handled == 0` if only `{"work"}` applied
 - Initial `mode` is `Ready{}`
 - After `"start"` mode is `Busy{}`; after `"stop"` mode is `Ready{}`
+
+## :material-help-circle: Flashcards
+
+???+ question "What is an Expression Template?"
+    A C++ technique where arithmetic operators return lightweight proxy types that encode the expression tree as a nested template type rather than computing a result immediately. Evaluation is deferred until the result is assigned or explicitly requested, allowing the compiler to fuse multiple operations into a single pass.
+
+???+ question "When should you use Expression Templates?"
+    In performance-critical numerical libraries (e.g., linear algebra, signal processing) where chained vector or matrix operations would otherwise create many large temporary objects. Expression Templates eliminate those temporaries by ensuring only one traversal of the data occurs per assignment.
+
+???+ question "What problem does Expression Template solve that simpler code cannot?"
+    Without expression templates, `result = a + b + c` for vectors allocates a temporary `a + b` then adds `c`, requiring two full passes and an allocation. Expression Templates reduce this to one pass and zero allocations, which matters enormously for large arrays.
+
+???+ question "What are the C++ language features that make Expression Templates work?"
+    Operator overloading (to return proxy types instead of values), class templates (to encode the expression tree as nested types), `auto` return types (C++14, to avoid naming the deeply nested type), and inlining/constant propagation (the compiler must be able to see through the proxy types to generate efficient code).
+
+## :material-clipboard-check: Self Test
+
+=== "Question 1"
+    Why do expression template node types store `const&` to their operands rather than copies?
+
+=== "Answer 1"
+    Storing by reference avoids copying potentially large objects (vectors, matrices) into the expression node. The expression node is a temporary proxy that lives only until the assignment; the operands outlive it in well-formed code. Storing by value would negate the performance benefit of deferred evaluation.
+
+=== "Question 2"
+    What is the aliasing problem in expression templates and when does it arise?
+
+=== "Answer 2"
+    Aliasing occurs when an operand of the expression is also the assignment target, e.g. `v = v + v`. The expression node holds a `const&` to `v`, but the assignment loop writes to `v` element-by-element. Reads from the expression see partially updated data, producing incorrect results. The fix is to detect aliasing (or always copy into a temporary when the target appears in the expression) before beginning the assignment loop.
+
+## :material-check-circle: Summary
+
+- Expression Templates represent arithmetic expression trees as nested compile-time types, enabling lazy, fused evaluation.
+- The key benefit is eliminating temporary allocations in chained numeric operations over large arrays.
+- Nodes hold `const&` to operands — this is efficient but requires care about object lifetimes.
+- The aliasing problem (self-assignment through an expression) must be handled explicitly.
+- **C++ standard:** The technique is applicable from C++98 onwards; C++14 `auto` return types simplify node type deduction; C++20 `std::ranges` views offer similar lazy-evaluation benefits with less boilerplate for non-numerical scenarios.

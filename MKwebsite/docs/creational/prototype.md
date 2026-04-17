@@ -1,6 +1,53 @@
-# Prototype
+# :material-content-copy: Prototype
 
-## Pattern Analysis & Test Strategy
+<div class="grid cards" markdown>
+
+- :material-lightbulb-on: **Intuition** — Create new objects by cloning an existing instance rather than constructing from scratch
+
+- :material-vector-polyline: **Structure** — Prototype interface declares `clone()`; ConcretePrototypes implement deep copy; Client clones instead of calling constructors
+
+- :material-alert: **Pitfall** — Shallow copy of a prototype that owns heap resources leads to aliasing bugs and double-free errors
+
+- :material-check-circle: **Use When** — Object creation is expensive, classes are specified at runtime, or you need to snapshot and branch from a known state
+
+</div>
+
+## :material-lightbulb-on: Intuition
+
+!!! info "Core Idea"
+    The Prototype pattern specifies the kinds of objects to create using a prototypical instance, then creates new objects by copying that prototype. Instead of re-running a costly construction or configuration sequence, the caller clones a pre-configured object and customises the clone — getting all the shared setup for free.
+
+!!! success "Real-World Analogy"
+    A cell in biology reproduces by division: it duplicates its own DNA and state rather than building a new cell from raw chemicals. In software, if configuring an object takes significant work (reading config files, establishing connections), cloning a ready instance is the equivalent of cell division — fast and faithful.
+
+## :material-vector-polyline: Structure
+
+```mermaid
+classDiagram
+    class Prototype {
+        <<interface>>
+        +clone() Prototype
+    }
+    class ConcretePrototype1 {
+        -field: int
+        +clone() Prototype
+    }
+    class ConcretePrototype2 {
+        -field: string
+        +clone() Prototype
+    }
+    class Client {
+        -prototype: Prototype
+        +operation()
+    }
+
+    Prototype <|-- ConcretePrototype1
+    Prototype <|-- ConcretePrototype2
+    Client o--> Prototype
+    Client ..> Prototype : clones
+```
+
+## :material-book-open-variant: Pattern Analysis
 
 ### What This Pattern Does
 The Prototype pattern is illustrated by an `Engine` struct whose `mode` (`std::variant<Ready, Busy>`) and `handled` counter can be copied at any point in the engine's lifecycle — the copy produces an independent prototype that carries forward the original's exact state. The `Engine::apply` method governs state transitions and work counting, so cloning an engine mid-sequence lets callers branch from a known checkpoint without rerunning the full setup sequence.
@@ -16,7 +63,7 @@ The Prototype pattern is illustrated by an `Engine` struct whose `mode` (`std::v
 ### How the Test Cases Were Developed
 TC-01 is taken directly from the `main` sequence and serves as the primary regression check. TC-02 and TC-03 are the prototype-specific cases: they test that a value-copied `Engine` both faithfully mirrors the original's state and remains fully independent after the copy — the two properties that define a correct prototype clone. TC-04 covers the work-guard path, while TC-05 verifies the stop-transition and its side-effect of silencing subsequent work. TC-06 targets the implicit no-op path for unrecognised operation strings.
 
-## Implementation
+## :material-code-tags: Implementation
 
 === "Main Implementation"
     ```cpp
@@ -188,7 +235,17 @@ TC-01 is taken directly from the `main` sequence and serves as the primary regre
     }
     ```
 
-## Test Plan
+## :material-alert: Pitfalls
+
+!!! warning "Common Mistakes"
+    - **Shallow copy with owned resources.** The compiler-generated copy constructor performs a shallow copy. If the prototype owns heap-allocated data (e.g., a raw pointer member), both original and clone will point to the same buffer — leading to double-free or aliasing bugs. Always implement a proper deep-copy constructor when the prototype owns resources.
+    - **Forgetting to clone the full object graph.** In a class hierarchy, the default copy constructor copies only the declared members of the static type. If a derived class adds fields, a base-class copy will slice them off silently.
+    - **Treating a shared prototype as immutable when it is not.** If the source object is modified after cloning, callers expecting a frozen snapshot are surprised. Document clearly whether the prototype registry holds stable, read-only templates.
+
+!!! danger "Anti-Pattern"
+    Using Prototype to avoid writing a proper constructor. If the rationale for cloning is simply that "construction is hard to write", the real fix is to write a clear constructor or factory function. Prototype is justified by *runtime type uncertainty* or *expensive re-initialisation*, not by constructor laziness.
+
+## :material-flask: Test Plan
 
 ## Overview
 Demonstrates the Prototype pattern via an `Engine` struct in the `prototype_pattern` namespace that manages `Ready`/`Busy` state transitions using `std::variant`, counting work operations only when in `Busy` state. A fixed four-operation sequence drives the engine, and the handled count is printed — modelling an engine that can be cloned (prototyped) at any point in its lifecycle.
@@ -242,3 +299,42 @@ Demonstrates the Prototype pattern via an `Engine` struct in the `prototype_patt
 - Stdout contains exactly: `[PROTOTYPE_PATTERN] handled=2`
 - `engine.handled` equals `2` after the four-operation sequence in `main`
 - `engine.mode` holds `Ready{}` after the final `"stop"` call
+
+## :material-help-circle: Flashcards
+
+???+ question "What is the Prototype pattern?"
+    A creational pattern that creates new objects by copying (cloning) an existing instance — the prototype — rather than constructing from scratch. The prototype declares a `clone()` method; concrete prototypes implement it to return a deep copy of themselves.
+
+???+ question "When should you use Prototype?"
+    Use it when the cost of initialising a new object is significantly higher than copying an existing one; when the concrete class to instantiate is determined at runtime (e.g., via a registry); or when you need to snapshot an object's state and branch from it without re-running setup logic.
+
+???+ question "What are the key participants in Prototype?"
+    - **Prototype** — declares the `clone()` interface
+    - **ConcretePrototype** — implements `clone()` with a proper deep copy
+    - **Client** — asks the prototype to clone itself instead of calling `new ConcreteType()`
+    - **Prototype Registry** (optional) — stores named prototypes for convenient lookup and cloning
+
+???+ question "How does Prototype differ from copy construction in C++?"
+    Copy construction is a language-level mechanism; Prototype is a design pattern that adds a polymorphic `clone()` interface on top. `clone()` lets you copy an object through a base-class pointer without knowing the derived type — something the plain copy constructor cannot do because it is not virtual.
+
+## :material-clipboard-check: Self Test
+
+=== "Question 1"
+    What problem does the Prototype pattern solve?
+
+=== "Answer 1"
+    It solves two problems: (1) expensive object construction — cloning a pre-configured object is faster than rebuilding it; (2) runtime type uncertainty — you can clone an object through a base pointer without knowing its concrete class, because `clone()` is a virtual method that each derived class implements correctly.
+
+=== "Question 2"
+    Name a real-world example of Prototype in C++ or embedded systems.
+
+=== "Answer 2"
+    A game engine's particle system uses Prototype: a `ParticleTemplate` object is configured once with physics, rendering, and lifetime settings; each emitter clones it to spawn individual particles cheaply. In embedded systems, a configuration object for a peripheral can be prototyped from a validated default configuration, then cloned and tweaked per-instance to avoid re-validating common settings.
+
+## :material-check-circle: Summary
+
+- Prototype creates objects by cloning a pre-built instance, skipping expensive re-initialisation.
+- The `clone()` virtual method enables copying through a base-class pointer — an ability plain copy constructors lack.
+- Deep copy is mandatory when the prototype owns heap resources; shallow copy causes aliasing and double-free bugs.
+- A Prototype Registry maps names to pre-configured prototypes, decoupling callers from any concrete class name.
+- **C++ tip:** Implement `clone()` as `virtual std::unique_ptr<Base> clone() const` in the base class; each derived class overrides it with `return std::make_unique<Derived>(*this)`. This gives safe ownership transfer and correct deep copy via the copy constructor.

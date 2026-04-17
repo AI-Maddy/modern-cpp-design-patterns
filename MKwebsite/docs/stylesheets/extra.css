@@ -1,0 +1,24 @@
+/* Grid card improvements */
+.md-typeset .grid.cards > ul > li {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.5rem;
+}
+
+/* Flashcard styling */
+.md-typeset details.question > summary {
+  font-weight: bold;
+}
+
+/* Admonition memory anchor color */
+.md-typeset .admonition.abstract,
+.md-typeset details.abstract {
+  border-color: #7c4dff;
+}
+.md-typeset .abstract > .admonition-title,
+.md-typeset .abstract > summary {
+  background-color: rgba(124, 77, 255, 0.1);
+}
+.md-typeset .abstract > .admonition-title::before,
+.md-typeset .abstract > summary::before {
+  background-color: #7c4dff;
+}

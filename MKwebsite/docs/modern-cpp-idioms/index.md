@@ -2,6 +2,56 @@
 
 Modern C++ idioms are recurring solutions to common problems that arise specifically from the C++ language's semantics, memory model, and type system. Unlike GoF patterns, which are language-agnostic design solutions, C++ idioms exploit the language's unique features — deterministic destruction, value semantics, template metaprogramming, move semantics, and zero-overhead abstractions — to write code that is both safe and maximally efficient. Mastering these idioms is essential for writing idiomatic, maintainable, and high-performance C++17/20/23 code, particularly in environments where dynamic allocation, exceptions, or runtime overhead must be minimized.
 
+<div class="grid cards" markdown>
+
+- :material-swap-vertical: **[Copy and Swap](copy-and-swap.md)**
+
+    Implement exception-safe copy assignment by constructing a temporary and swapping internals — strong safety guarantee with no self-assignment check needed.
+
+- :material-family-tree: **[CRTP](crtp.md)**
+
+    Achieve static polymorphism by having a derived class pass itself as a template argument to its base, eliminating virtual dispatch overhead entirely.
+
+- :material-math-integral: **[Expression Template](expression-template.md)**
+
+    Encode arithmetic expression trees as compile-time type hierarchies to defer and fuse evaluation, eliminating temporary allocations in numerical code.
+
+- :material-tag: **[Named Constructor](named-constructor.md)**
+
+    Replace ambiguous overloaded constructors with static factory methods that carry descriptive names, making object-creation intent explicit at call sites.
+
+- :material-function-variant: **[Non-Virtual Interface (NVI)](nvi.md)**
+
+    Expose a public non-virtual interface that calls private virtual hooks, letting the base class enforce invariants around every derived-class customization point.
+
+- :material-transfer: **[Perfect Forwarding](perfect-forwarding.md)**
+
+    Use forwarding references with `std::forward` to pass arguments into constructors or functions while preserving their lvalue/rvalue value category exactly.
+
+- :material-eye-off: **[PImpl](pimpl.md)**
+
+    Hide private implementation details behind an opaque pointer in a separate translation unit, decoupling public headers from implementation and stabilizing the ABI.
+
+- :material-shield-lock: **[RAII](raii.md)**
+
+    Bind resource lifetimes to object lifetimes — acquire in the constructor, release in the destructor — so cleanup is guaranteed even when exceptions are thrown.
+
+- :material-numeric-5-circle: **[Rule of Five](rule-of-five.md)**
+
+    When a class defines any one of destructor, copy-ctor, copy-assign, move-ctor, or move-assign, it must define all five to maintain correct ownership semantics.
+
+- :material-numeric-0-circle: **[Rule of Zero](rule-of-zero.md)**
+
+    Design classes so that no special member functions need to be written by delegating all resource management to RAII member types like `std::unique_ptr`.
+
+- :material-eraser: **[Type Erasure](type-erasure.md)**
+
+    Store and invoke objects of heterogeneous concrete types through a single uniform interface without requiring a shared base class or exposing type parameters.
+
+</div>
+
+## Quick Reference
+
 | Idiom | Intent | When to Use |
 |---|---|---|
 | Copy and Swap | Implement the copy assignment operator in terms of copy construction and `swap` to provide strong exception safety and eliminate self-assignment checks. | When implementing value types that manage resources; when you need a simple, correct, and exception-safe copy assignment operator. |

@@ -1,6 +1,33 @@
-# Creational Patterns
+# :material-creation: Creational Patterns
 
-Creational patterns abstract the object instantiation process, decoupling a system from how its objects are created, composed, and represented. They give the program more flexibility in deciding which objects need to be created for a given situation. By encapsulating the knowledge about which concrete classes are used and hiding how instances are created and assembled, creational patterns make systems easier to configure, test, and extend. In modern C++, they are commonly implemented using factory functions, `std::make_unique`, `std::make_shared`, builder method chaining, template parameters for policy injection, and `constexpr` factories for compile-time instantiation.
+!!! info "About Creational Patterns"
+    Creational patterns abstract the object instantiation process, decoupling a system from how its objects are created, composed, and represented. They give the program more flexibility in deciding which objects need to be created for a given situation. By encapsulating the knowledge about which concrete classes are used and hiding how instances are created and assembled, creational patterns make systems easier to configure, test, and extend. In modern C++, they are commonly implemented using factory functions, `std::make_unique`, `std::make_shared`, builder method chaining, template parameters for policy injection, and `constexpr` factories for compile-time instantiation.
+
+<div class="grid cards" markdown>
+
+- :material-factory: **[Abstract Factory](abstract-factory.md)**
+
+    Create families of related objects without specifying their concrete classes.
+
+- :material-wrench: **[Builder](builder.md)**
+
+    Separate complex object construction from its representation, step by step.
+
+- :material-cog: **[Factory Method](factory-method.md)**
+
+    Let subclasses decide which class to instantiate via a deferred factory method.
+
+- :material-content-copy: **[Prototype](prototype.md)**
+
+    Create new objects by cloning a prototypical instance.
+
+- :material-numeric-1-circle: **[Singleton](singleton.md)**
+
+    Ensure a class has exactly one instance with a global access point.
+
+</div>
+
+## Pattern Comparison
 
 | Pattern | Intent | When to Use |
 |---|---|---|
